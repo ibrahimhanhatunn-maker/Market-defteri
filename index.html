@@ -44,7 +44,7 @@ const tl=n=>n.toLocaleString('tr-TR')+' TL',iso=d=>d.getFullYear()+'-'+String(d.
 const bugun=()=>iso(new Date()),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const kac=t=>Math.round((new Date(t+'T12:00')-new Date(bugun()+'T12:00'))/864e5);
 const sure=t=>{const n=kac(t);return n<0?-n+' gün gecikti':n?n+' gün sonra':'bugün'};
-let db,sayfa=0,acik='',donem=10,V={top:[],ver:[],market:[]},gunSec='',mk='ana',hazir={};
+let db,sayfa=0,acik='',donem=10,V={top:[],ver:[],fir:[],market:[]},gunSec='',mk='ana',hazir={};
 const inp=(id,ad,tip='text')=>`<label><small>${ad}</small><input id="${id}" type="${tip}" ${tip=='number'?'inputmode="decimal" min="0"':''}></label>`;
 const btn=(f,ad,c='')=>`<button class="${c}" onclick="${f}">${ad}</button>`;
 const v=i=>$(i).value.trim(),n=i=>Math.round((+$(i).value||0)*100)/100;
@@ -93,6 +93,31 @@ function yedek(){if($('kim').value!='Ozi')return;const h=v=>'"'+String(v??'').re
  const ad=m=>(V.market.find(a=>a.id==m)||{ad:'Market 1'}).ad,say=n=>String(n||0).replace('.',',');
  const l=[['Tür','Market','Ad','Telefon','Borç','Limit','Ödeme günü'],...V.ver.map(x=>['Veresiye',ad(x.m),x.ad,x.tel,say(x.borc),say(x.limit),x.son]),...V.top.map(x=>['Toptancı',ad(x.m),x.ad,x.tel,say(x.borc),'',GUN[x.gun]])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(s=>s.map(h).join(';')).join('\r\n')],{type:'text/csv'}));a.download='market-yedek-'+bugun()+'.csv';document.body.appendChild(a);a.click();a.remove();alert2('Yedek İndirilenler klasörüne kaydedildi.')}
+const FIRIN=[['Hacıramanlı',[['Ekmek',14]]],['Gökler',[['Ekmek',15.5],['Poğaça',15]]]];
+let F={firin:'',gun:'7',kim:'',tur:''},fonay='';
+const canli=()=>bu('fir').filter(x=>!x.sil),topla=(l,k)=>yuv(l.reduce((a,x)=>a+(x[k]||0),0));
+function tekrar(k,mesaj){if(fonay==k){fonay='';return false}fonay=k;alert2(mesaj);$('fu').textContent=mesaj;return true}
+async function teslim(i,j){const[firin,urunler]=FIRIN[i],[urun,fiyat]=urunler[j],adet=n(`fa${i}${j}`),iade=n(`fi${i}${j}`);
+ if(adet<0||iade<0||!Number.isInteger(adet)||!Number.isInteger(iade)||!(adet||iade)){alert2('Adetleri tam sayı olarak yaz.');$('fu').textContent='Adetleri tam sayı olarak yaz.';return}
+ const e=canli().find(x=>x.tur=='teslim'&&x.firin==firin&&x.urun==urun&&x.d==bugun());
+ if(e&&tekrar(`t${i}${j}${adet}-${iade}`,`Bugün ${firin} ${urun} zaten girilmiş (${e.kim}: ${e.adet} geldi, ${e.iade} iade). Yine de eklemek için tekrar bas.`))return;
+ if(await kaydet('fir',{tur:'teslim',firin,urun,adet,iade,fiyat,tutar:yuv((adet-iade)*fiyat),d:bugun(),...an()})){$(`fa${i}${j}`).value='';$(`fi${i}${j}`).value='';alert2('Teslim kaydedildi.');ciz()}}
+async function odeme(i){const firin=FIRIN[i][0],tutar=n('fp'+i);if(tutar<=0)return;
+ const e=canli().find(x=>x.tur=='odeme'&&x.firin==firin&&x.d==bugun());
+ if(e&&tekrar(`o${i}-${tutar}`,`Bugün ${firin} fırınına zaten ${tl(e.tutar)} verilmiş (${e.kim}). Yine de eklemek için tekrar bas.`))return;
+ if(await kaydet('fir',{tur:'odeme',firin,tutar,d:bugun(),...an()})){$('fp'+i).value='';alert2('Ödeme kaydedildi.');ciz()}}
+async function firSil(id){if(tekrar('s'+id,'Silmek için aynı düğmeye bir daha bas.'))return;const{id:_,...o}=V.fir.find(a=>a.id==id);o.sil=$('kim').value;await kaydet('fir',o,id)}
+const sec=(k,liste)=>`<select id="F${k}" onchange="F.${k}=this.value;ciz()">${liste.map(([d,a])=>`<option value="${d}" ${F[k]==d?'selected':''}>${a}</option>`).join('')}</select>`;
+function firinlar(){const l=canli();let h='<p id="fu" role="status"></p>';
+ FIRIN.forEach(([firin,urunler],i)=>{const f=l.filter(x=>x.firin==firin),kalan=yuv(topla(f.filter(x=>x.tur=='teslim'),'tutar')-topla(f.filter(x=>x.tur=='odeme'),'tutar'));
+  h+=`<h2>${firin} fırını</h2><div class="box ${kalan>0?'yak':''}"><b>${kalan<0?'Fazla ödenen: '+tl(-kalan):'Kalan borç: '+tl(kalan)}</b>`+urunler.map(([u,fy],j)=>`<p><b>${u}</b> <small>tanesi ${tl(fy)}</small></p>${inp(`fa${i}${j}`,'Gelen adet','number')}${inp(`fi${i}${j}`,'İade (bayat) adet','number')}${btn(`teslim(${i},${j})`,u+' teslimini kaydet')}`).join('')+`${inp('fp'+i,'Verilen para (TL)','number')}${btn(`odeme(${i})`,'Para verdim','sec')}</div>`});
+ const hafta=iso(new Date(Date.now()-6*864e5)),hl=l.filter(x=>x.d>=hafta);
+ h+='<h2>Haftalık özet (son 7 gün)</h2>'+FIRIN.map(([firin,urunler])=>{const f=hl.filter(x=>x.firin==firin);return `<div class="box"><b>${firin}</b>`+urunler.map(([u])=>{const t=f.filter(x=>x.urun==u);return `<br>${u}: ${topla(t,'adet')} geldi, ${topla(t,'iade')} iade, ${tl(topla(t,'tutar'))}`}).join('')+`<br>Ödenen: ${tl(topla(f.filter(x=>x.tur=='odeme'),'tutar'))}</div>`}).join('');
+ const bas=F.gun=='0'?'':iso(new Date(Date.now()-(F.gun-1)*864e5));
+ const k=bu('fir').filter(x=>x.d>=bas&&(!F.firin||x.firin==F.firin)&&(!F.kim||x.kim==F.kim)&&(!F.tur||x.tur==F.tur)).sort((a,b)=>b.z-a.z);
+ h+='<h2>Kayıtlar</h2>'+sec('firin',[['','Tüm fırınlar'],...FIRIN.map(x=>[x[0],x[0]])])+sec('gun',[['1','Bugün'],['7','Son 7 gün'],['30','Son 30 gün'],['0','Tümü']])+sec('tur',[['','Teslim ve ödeme'],['teslim','Yalnız teslim'],['odeme','Yalnız ödeme']])+sec('kim',[['','Herkes'],['Ozi','Ozi'],['İbo','İbo'],['Reşo','Reşo']]);
+ const od=k.filter(x=>x.tur=='odeme'&&!x.sil);h+=`<p>Seçilen kayıtlarda ödenen: <b>${tl(topla(od,'tutar'))}</b></p>`;
+ return h+(k.map(x=>`<div class="box" style="${x.sil?'opacity:.55':''}"><b>${esc(x.firin)}</b><br>${x.tur=='odeme'?`${esc(x.kim)} ${tl(x.tutar)} para verdi`:`${esc(x.urun)}: ${x.adet} geldi, ${x.iade} iade = ${tl(x.tutar)}<br>Giren: ${esc(x.kim)}`}<br><small>${esc(zaman(x))}</small>${x.sil?`<br><b>${esc(x.sil)} bu kaydı sildi</b>`:btn(`firSil('${x.id}')`,'Yanlış girildi, sil','sec')}</div>`).join('')||'<small>Kayıt yok.</small>')}
 function verListe(){const l=bu('ver').sort((a,b)=>(b.borc>0)-(a.borc>0)||(a.borc>0?a.son.localeCompare(b.son):0)||a.ad.localeCompare(b.ad,'tr'));
  return `<p>${l.length} kayıtlı müşteri, toplam alacak <b>${tl(yuv(l.reduce((s,x)=>s+x.borc,0)))}</b></p><input id="ar" placeholder="Müşteri ara" oninput="ara(this.value)">`+l.map(x=>{const g=x.borc>0&&kac(x.son)<0;return `<div class="box ${g?'gec':x.limit>0&&x.borc>=x.limit*.8?'yak':''}" data-ad="${esc(x.ad.toLocaleLowerCase('tr'))}"><b>${esc(x.ad)}</b>: ${tl(x.borc)}<br><small>Ödeme günü ${trh(x.son)}${x.borc>0?', '+sure(x.son):''}<br>Limit ${tl(x.limit||0)}, kalan ${tl(Math.max(0,yuv((x.limit||0)-x.borc)))}</small>${$('kim').value=='Ozi'?`<input id="l${x.id}" type="number" inputmode="decimal" placeholder="Yeni limit (TL)">${btn(`limitKaydet('${x.id}')`,'Limiti değiştir','sec')}`:''}<input id="m${x.id}" type="number" inputmode="decimal" placeholder="Tutar (TL)">${btn(`borcIslem('${x.id}',1)`,'Borç ekle')}${btn(`borcIslem('${x.id}',-1)`,'Ödeme al','sec')}${iletisim(x)}${durumu(x)}${duzelt('ver',x.id)}</div>`}).join('')}
 function sonlar(gun){const l=[...bu('ver'),...bu('top')].flatMap(x=>(x.log||[]).map(g=>({...g,x,top:V.top.includes(x)}))).filter(g=>g.z&&iso(new Date(g.z))==gun).sort((a,b)=>b.z-a.z);
@@ -112,11 +137,12 @@ if(sayfa==1){h=btn("ac('ver')",'Yeni müşteri kaydet');
 }
 if(sayfa==2){h=`<label><small>Gün seç</small><input type="date" value="${gunSec||bugun()}" onchange="gunSec=this.value;ciz()"></label>`+sonlar(gunSec||bugun())+ozet();if($('kim').value=='Ozi')h+=btn('yedek()','📥 Yedek al');
  if($('kim').value=='Ozi')h+=`<h2>Yeni market</h2><div class="box">${inp('ma','Market adı')}${btn('marketEkle()','Market ekle')}</div>`}
+if(sayfa==3)h=firinlar();
 const eski={},acikD=[...document.querySelectorAll('#sayfa details[open][id]')].map(e=>e.id);document.querySelectorAll('#sayfa [id]').forEach(e=>{if('value' in e)eski[e.id]=e.value});
 $('sayfa').innerHTML=h;if($('ar'))setTimeout(()=>$('ar')&&ara($('ar').value));acikD.forEach(i=>{if($(i))$(i).open=true});for(const i in eski)if($(i)&&acikAyni)$(i).value=eski[i];
-const sekme=['Toptancılar','Veresiye defteri','Günlük'];
+const sekme=['Toptancılar','Veresiye','Günlük','Fırıncılar'];
 $('market').innerHTML=[{id:'ana',ad:'Market 1'},...V.market].map(x=>`<option value="${x.id}">${esc(x.ad)}</option>`).join('');$('market').value=mk;
-$('nav').innerHTML=sekme.map((a,i)=>btn(`git(${i})`,a,sayfa==i?'':'sec')).join('')}
+$('nav').innerHTML=[0,1,3,2].map(i=>btn(`git(${i})`,sekme[i],sayfa==i?'':'sec')).join('')}
 let acikAyni=false,son='';
 const asil=ciz;ciz=()=>{const k=sayfa+acik;acikAyni=k==son;son=k;asil()};
 function git(i){const yon=i>sayfa?1:-1,ayni=i==sayfa;sayfa=i;acik='';ciz();
@@ -137,5 +163,5 @@ firebase.auth().onAuthStateChanged(u=>{dinle.forEach(f=>f());dinle=[];hazir={};b
  const ad=u&&KISI[u.uid];$('giris').classList.toggle('gizli',!!ad);document.querySelector('main').classList.toggle('gizli',!ad);$('nav').classList.toggle('gizli',!ad);
  if(!ad){db=null;if(u){$('ghata').textContent='Bu hesabın yetkisi yok.';firebase.auth().signOut()}return}
  $('sifre').value='';$('kim').value=ad;$('kim').disabled=true;sayfa=0;acik='';db=firebase.firestore();
- for(const c in V)dinle.push(db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{bekle[c]=s.metadata.hasPendingWrites;netKontrol();V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==3)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
+ for(const c in V)dinle.push(db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{bekle[c]=s.metadata.hasPendingWrites;netKontrol();V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==4)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
 </script></body></html>
