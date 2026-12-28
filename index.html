@@ -33,9 +33,10 @@ header{background:linear-gradient(135deg,#4338ca,#7e22ce);box-shadow:0 6px 18px 
 button:active,button.bas{transform:scale(.92);box-shadow:0 0 0 5px #7e22ce55}
 @media(prefers-reduced-motion:reduce){.box>details[open]{animation:none}}
 .dg{flex:1;display:block;text-align:center;text-decoration:none;font-weight:800;padding:10px;margin-top:6px;border-radius:12px;border:1px solid var(--line);color:var(--acc);transition:transform .12s}.dg:active{transform:scale(.92)}.wa{background:#0f7a45;border-color:#0f7a45;color:#fff}
+#net{background:#ffe08a;color:#3b2a00;border-radius:10px;padding:8px 10px;margin-top:8px}#net[hidden]{display:none}
 </style></head><body><div id="giris"><h1>Market Defteri</h1><input id="eposta" type="email" autocomplete="username" placeholder="E-posta"><input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre"><button onclick="girisYap()">Giriş yap</button><p id="ghata" role="alert"></p></div><main class="gizli">
 <header><h1>Market Defteri</h1><select id="market" aria-label="Market"></select><select id="kim" aria-label="Kullanan kişi"><option>Ozi</option><option>İbo</option><option>Reşo</option></select>
-<small id="durum">Bağlanıyor…</small><button onclick="firebase.auth().signOut()">Çıkış yap</button></header><div id="sayfa"></div></main><nav id="nav" class="gizli"></nav><div id="balon" role="status"></div>
+<small id="durum">Bağlanıyor…</small><button onclick="firebase.auth().signOut()">Çıkış yap</button><div id="net" role="alert" hidden></div></header><div id="sayfa"></div></main><nav id="nav" class="gizli"></nav><div id="balon" role="status"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const $=i=>document.getElementById(i),GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -81,8 +82,19 @@ const yazi=g=>`${g.not||(g.t>0?'Borç eklendi':g.top?'Ödeme yapıldı':'Ödeme 
 function iletisim(x){let t=String(x.tel||'').replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'');if(t.length==10)t='90'+t;if(t.length<11)return '<br><small>Aramak için telefon numarası ekleyin.</small>';
  const m=`Merhaba ${x.ad}, Umut Market'ten yazıyoruz. Veresiye borcunuz ${tl(x.borc)}, ödeme gününüz ${trh(x.son)}. Müsait olduğunuzda markete bekleriz. İyi günler dileriz.`;
  return `<div style="display:flex;gap:6px"><a class="dg" href="tel:+${t}">📞 Ara</a>${x.borc>0?`<a class="dg wa" target="_blank" rel="noopener" href="https://wa.me/${t}?text=${encodeURIComponent(m)}">💬 WhatsApp</a>`:''}</div>`}
+function durumu(x){const o=(x.log||[]).filter(g=>g.t<0&&!g.iptal&&!g.not&&g.z).pop(),gun=o?-kac(iso(new Date(o.z))):null;
+ const u=x.limit>0&&x.borc>=x.limit?'⛔ Limit doldu':x.limit>0&&x.borc>=x.limit*.8?'⚠️ Limite yaklaşıyor':'';
+ return `<small>${u?'<br><b>'+u+'</b>':''}<br>${o?'Son ödeme: '+(gun?gun+' gün önce':'bugün')+', '+tl(-o.t):'Kayıtlı ödeme yok'}</small>`}
+function ozet(){const hepsi=[...bu('ver').map(x=>({x,top:false})),...bu('top').map(x=>({x,top:true}))].flatMap(({x,top})=>(x.log||[]).filter(g=>g.z&&!g.iptal).map(g=>({...g,top})));
+ const kutu=(ad,bas)=>{const l=hepsi.filter(g=>iso(new Date(g.z))>=bas),t=f=>tl(yuv(l.filter(f).reduce((a,g)=>a+Math.abs(g.t),0)));
+  return `<div class="box"><b>${ad}</b><br>Yazılan veresiye: ${t(g=>!g.top&&g.t>0&&!g.not)}<br>Tahsil edilen: ${t(g=>!g.top&&g.t<0)}<br>Toptancılara ödenen: ${t(g=>g.top&&g.t<0)}</div>`};
+ return '<h2>Özet</h2>'+kutu('Son 7 gün',iso(new Date(Date.now()-6*864e5)))+kutu('Bu ay',bugun().slice(0,8)+'01')}
+function yedek(){if($('kim').value!='Ozi')return;const h=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ const ad=m=>(V.market.find(a=>a.id==m)||{ad:'Market 1'}).ad,say=n=>String(n||0).replace('.',',');
+ const l=[['Tür','Market','Ad','Telefon','Borç','Limit','Ödeme günü'],...V.ver.map(x=>['Veresiye',ad(x.m),x.ad,x.tel,say(x.borc),say(x.limit),x.son]),...V.top.map(x=>['Toptancı',ad(x.m),x.ad,x.tel,say(x.borc),'',GUN[x.gun]])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(s=>s.map(h).join(';')).join('\r\n')],{type:'text/csv'}));a.download='market-yedek-'+bugun()+'.csv';document.body.appendChild(a);a.click();a.remove();alert2('Yedek İndirilenler klasörüne kaydedildi.')}
 function verListe(){const l=bu('ver').sort((a,b)=>(b.borc>0)-(a.borc>0)||(a.borc>0?a.son.localeCompare(b.son):0)||a.ad.localeCompare(b.ad,'tr'));
- return `<p>${l.length} kayıtlı müşteri, toplam alacak <b>${tl(yuv(l.reduce((s,x)=>s+x.borc,0)))}</b></p><input id="ar" placeholder="Müşteri ara" oninput="ara(this.value)">`+l.map(x=>{const g=x.borc>0&&kac(x.son)<0;return `<div class="box ${g?'gec':''}" data-ad="${esc(x.ad.toLocaleLowerCase('tr'))}"><b>${esc(x.ad)}</b>: ${tl(x.borc)}<br><small>Ödeme günü ${trh(x.son)}${x.borc>0?', '+sure(x.son):''}<br>Limit ${tl(x.limit||0)}, kalan ${tl(Math.max(0,yuv((x.limit||0)-x.borc)))}</small>${$('kim').value=='Ozi'?`<input id="l${x.id}" type="number" inputmode="decimal" placeholder="Yeni limit (TL)">${btn(`limitKaydet('${x.id}')`,'Limiti değiştir','sec')}`:''}<input id="m${x.id}" type="number" inputmode="decimal" placeholder="Tutar (TL)">${btn(`borcIslem('${x.id}',1)`,'Borç ekle')}${btn(`borcIslem('${x.id}',-1)`,'Ödeme al','sec')}${iletisim(x)}${duzelt('ver',x.id)}</div>`}).join('')}
+ return `<p>${l.length} kayıtlı müşteri, toplam alacak <b>${tl(yuv(l.reduce((s,x)=>s+x.borc,0)))}</b></p><input id="ar" placeholder="Müşteri ara" oninput="ara(this.value)">`+l.map(x=>{const g=x.borc>0&&kac(x.son)<0;return `<div class="box ${g?'gec':x.limit>0&&x.borc>=x.limit*.8?'yak':''}" data-ad="${esc(x.ad.toLocaleLowerCase('tr'))}"><b>${esc(x.ad)}</b>: ${tl(x.borc)}<br><small>Ödeme günü ${trh(x.son)}${x.borc>0?', '+sure(x.son):''}<br>Limit ${tl(x.limit||0)}, kalan ${tl(Math.max(0,yuv((x.limit||0)-x.borc)))}</small>${$('kim').value=='Ozi'?`<input id="l${x.id}" type="number" inputmode="decimal" placeholder="Yeni limit (TL)">${btn(`limitKaydet('${x.id}')`,'Limiti değiştir','sec')}`:''}<input id="m${x.id}" type="number" inputmode="decimal" placeholder="Tutar (TL)">${btn(`borcIslem('${x.id}',1)`,'Borç ekle')}${btn(`borcIslem('${x.id}',-1)`,'Ödeme al','sec')}${iletisim(x)}${durumu(x)}${duzelt('ver',x.id)}</div>`}).join('')}
 function sonlar(gun){const l=[...bu('ver'),...bu('top')].flatMap(x=>(x.log||[]).map(g=>({...g,x,top:V.top.includes(x)}))).filter(g=>g.z&&iso(new Date(g.z))==gun).sort((a,b)=>b.z-a.z);
  const top=(f)=>tl(yuv(l.filter(f).reduce((s,g)=>s+Math.abs(g.t),0)));
  return `<div class="box">Yazılan veresiye: <b>${top(g=>!g.top&&!g.iptal&&g.t>0)}</b><br>Alınan veresiye ödemesi: <b>${top(g=>!g.top&&g.t<0)}</b><br>Toptancılara ödenen: <b>${top(g=>g.top&&g.t<0)}</b></div><h2>Hareketler</h2>`+(l.map(g=>`<div class="box"><b>${esc(g.kim)}</b>, ${esc(g.x.ad)}${g.top?' (toptancı)':''}<br>${esc(yazi(g))}<br><small>${esc(zaman(g))}${g.iptal?', iptal eden '+esc(g.iptal):''}</small>${!g.top&&g.t>0&&!g.not&&!g.iptal?btn(`iptal('${g.x.id}',${g.z})`,'Yanlış girildi, sil','sec'):''}</div>`).join('')||'<small>Bu günde hareket yok.</small>')}
@@ -98,7 +110,7 @@ if(sayfa==1){h=btn("ac('ver')",'Yeni müşteri kaydet');
  h+=btn("ac('borc')",'Veresiye borçları','sec');
  if(acik=='borc')h+=verListe();
 }
-if(sayfa==2){h=`<label><small>Gün seç</small><input type="date" value="${gunSec||bugun()}" onchange="gunSec=this.value;ciz()"></label>`+sonlar(gunSec||bugun());
+if(sayfa==2){h=`<label><small>Gün seç</small><input type="date" value="${gunSec||bugun()}" onchange="gunSec=this.value;ciz()"></label>`+sonlar(gunSec||bugun())+ozet();if($('kim').value=='Ozi')h+=btn('yedek()','📥 Yedek al');
  if($('kim').value=='Ozi')h+=`<h2>Yeni market</h2><div class="box">${inp('ma','Market adı')}${btn('marketEkle()','Market ekle')}</div>`}
 const eski={},acikD=[...document.querySelectorAll('#sayfa details[open][id]')].map(e=>e.id);document.querySelectorAll('#sayfa [id]').forEach(e=>{if('value' in e)eski[e.id]=e.value});
 $('sayfa').innerHTML=h;if($('ar'))setTimeout(()=>$('ar')&&ara($('ar').value));acikD.forEach(i=>{if($(i))$(i).open=true});for(const i in eski)if($(i)&&acikAyni)$(i).value=eski[i];
@@ -115,11 +127,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b
 ciz();
 firebase.initializeApp({apiKey:"AIzaSyBG2zNZKEeUU4hfDICZi791uYwTIzMbgxc",authDomain:"market-defteri-fb271.firebaseapp.com",projectId:"market-defteri-fb271",appId:"1:642057563958:web:ca1cb656460df43e24cd97"});
 const KISI={SrGP1M6JygQg778rMNtssngHVd53:'Ozi',nmrTQpZ1z9gktQdKtuJZTSNqm3H3:'İbo'};
-let dinle=[];
+let dinle=[],bekle={},zaman_;
+function netKontrol(){clearTimeout(zaman_);const yok=!navigator.onLine,var_=Object.values(bekle).some(Boolean);const e=$('net');
+ const goster=()=>{e.textContent=yok?'⚠️ İnternet yok. Yeni kayıt girme, bekleyen varsa uygulamayı kapatma.':'⏳ Kayıt henüz gönderilmedi. Uygulamayı kapatma.';e.hidden=false};
+ if(yok)goster();else if(var_)zaman_=setTimeout(goster,2500);else e.hidden=true}
+addEventListener('online',netKontrol);addEventListener('offline',netKontrol);
 async function girisYap(){$('ghata').textContent='';try{await firebase.auth().signInWithEmailAndPassword(v('eposta'),$('sifre').value)}catch(e){$('ghata').textContent='Giriş yapılamadı. E-posta, şifre ve interneti kontrol et.'}}
-firebase.auth().onAuthStateChanged(u=>{dinle.forEach(f=>f());dinle=[];hazir={};for(const c in V)V[c]=[];
+firebase.auth().onAuthStateChanged(u=>{dinle.forEach(f=>f());dinle=[];hazir={};bekle={};for(const c in V)V[c]=[];
  const ad=u&&KISI[u.uid];$('giris').classList.toggle('gizli',!!ad);document.querySelector('main').classList.toggle('gizli',!ad);$('nav').classList.toggle('gizli',!ad);
  if(!ad){db=null;if(u){$('ghata').textContent='Bu hesabın yetkisi yok.';firebase.auth().signOut()}return}
  $('sifre').value='';$('kim').value=ad;$('kim').disabled=true;sayfa=0;acik='';db=firebase.firestore();
- for(const c in V)dinle.push(db.collection(c).onSnapshot(s=>{V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==3)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
+ for(const c in V)dinle.push(db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{bekle[c]=s.metadata.hasPendingWrites;netKontrol();V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==3)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
 </script></body></html>
