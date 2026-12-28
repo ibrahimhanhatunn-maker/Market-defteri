@@ -45,9 +45,19 @@ body::after{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;
 @keyframes sal{to{transform:translate(8%,-6%) scale(1.1)}}
 html{background:var(--bg)}body{background:transparent}
 @media(prefers-reduced-motion:reduce){header,body::after,#giris{animation:none}}
+#fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;font-size:1.6rem;margin:0;box-shadow:0 6px 18px #0006;z-index:5}
+#yeni{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#ef4444;border:2px solid #fff}#yeni[hidden]{display:none}
+#sp{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);animation:gel .25s ease}
+.sbas{display:flex;align-items:center;gap:10px;padding:10px;background:linear-gradient(120deg,#312e81,#6d28d9);color:#fff}.sbas button,.syaz button{width:auto;margin:0}
+#akis_{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}#akis_>:first-child{margin-top:auto}
+.msj{align-self:flex-start;max-width:82%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px 12px;overflow-wrap:anywhere}.msj.ben{align-self:flex-end;border-color:var(--acc)}
+.msil{width:auto;font-size:.75rem;padding:2px 10px;margin:0 0 0 8px;background:none;color:var(--mut)}
+.syaz{display:flex;gap:8px;padding:10px}.syaz input{margin:0;flex:1}#balon{z-index:30}main{padding-bottom:170px}
 </style></head><body><div id="giris"><h1>Umut Market</h1><div class="alt">Dijital Veresiye</div><input id="eposta" type="email" autocomplete="username" placeholder="E-posta"><input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre"><button onclick="girisYap()">Giriş yap</button><p id="ghata" role="alert"></p></div><main class="gizli">
 <header><h1>Umut Market</h1><div class="alt">Dijital Veresiye</div><span id="rozet"></span><select id="market" aria-label="Market"></select><select id="kim" aria-label="Kullanan kişi"><option>Ozi</option><option>İbo</option><option>Reşo</option></select>
-<small id="durum">Bağlanıyor…</small><button onclick="firebase.auth().signOut()">Çıkış yap</button><div id="net" role="alert" hidden></div></header><div id="sayfa"></div></main><nav id="nav" class="gizli"></nav><div id="balon" role="status"></div>
+<small id="durum">Bağlanıyor…</small><button onclick="firebase.auth().signOut()">Çıkış yap</button><div id="net" role="alert" hidden></div></header><div id="sayfa"></div></main><nav id="nav" class="gizli"></nav><button id="fab" class="gizli" aria-label="Sohbeti aç" onclick="sohbetAc(true)">💬<span id="yeni" hidden></span></button>
+<section id="sp" class="gizli"><div class="sbas"><button aria-label="Geri" onclick="sohbetAc(false)">←</button><b>Umut Market Sohbet</b></div><div id="akis_"></div><div class="syaz"><input id="mesaj" placeholder="Mesaj yaz" maxlength="500" autocomplete="off" onkeydown="if(event.key=='Enter')gonder()"><button onclick="gonder()">Gönder</button></div></section>
+<div id="balon" role="status"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const $=i=>document.getElementById(i),GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
@@ -55,7 +65,7 @@ const tl=n=>n.toLocaleString('tr-TR')+' TL',iso=d=>d.getFullYear()+'-'+String(d.
 const bugun=()=>iso(new Date()),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const kac=t=>Math.round((new Date(t+'T12:00')-new Date(bugun()+'T12:00'))/864e5);
 const sure=t=>{const n=kac(t);return n<0?-n+' gün gecikti':n?n+' gün sonra':'bugün'};
-let db,sayfa=0,acik='',donem=10,V={top:[],ver:[],fir:[],market:[]},gunSec='',mk='ana',hazir={};
+let db,sayfa=0,acik='',donem=10,V={top:[],ver:[],fir:[],market:[],msg:[]},sohbet=false,gunSec='',mk='ana',hazir={};
 const inp=(id,ad,tip='text')=>`<label><small>${ad}</small><input id="${id}" type="${tip}" ${tip=='number'?'inputmode="decimal" min="0"':''}></label>`;
 const btn=(f,ad,c='')=>`<button class="${c}" onclick="${f}">${ad}</button>`;
 const v=i=>$(i).value.trim(),n=i=>Math.round((+$(i).value||0)*100)/100;
@@ -132,6 +142,17 @@ function firinlar(){const l=canli();let h='<p id="fu" role="status"></p>';
  h+='<h2>Kayıtlar</h2>'+sec('firin',[['','Tüm fırınlar'],...FIRIN.map(x=>[x[0],x[0]])])+sec('gun',[['1','Bugün'],['7','Son 7 gün'],['30','Son 30 gün'],['0','Tümü']])+sec('tur',[['','Teslim ve ödeme'],['teslim','Yalnız teslim'],['odeme','Yalnız ödeme']])+sec('kim',[['','Herkes'],['Ozi','Ozi'],['İbo','İbo'],['Reşo','Reşo']]);
  const od=k.filter(x=>x.tur=='odeme'&&!x.sil);h+=`<p>Seçilen kayıtlarda ödenen: <b>${tl(topla(od,'tutar'))}</b></p>`;
  return h+(k.map(x=>`<div class="box" style="${x.sil?'opacity:.55':''}"><b>${esc(x.firin)}</b><br>${x.tur=='odeme'?`${esc(x.kim)} ${tl(x.tutar)} para verdi`:`${esc(x.urun)}: ${x.adet} geldi, ${x.iade} iade = ${tl(x.tutar)}<br>Giren: ${esc(x.kim)}`}<br><small>${esc(zaman(x))}</small>${x.sil?`<br><b>${esc(x.sil)} bu kaydı sildi</b>`:btn(`firSil('${x.id}')`,'Yanlış girildi, sil','sec')}</div>`).join('')||'<small>Kayıt yok.</small>')}
+function sonOkunan(){try{return +localStorage.getItem('okundu')||0}catch(e){return 0}}
+function sohbetCiz(){const l=[...V.msg].sort((a,b)=>a.z-b.z).slice(-100),ben=$('kim').value,son=l.length?l[l.length-1].z:0;
+ if(sohbet)try{localStorage.setItem('okundu',son)}catch(e){}
+ $('yeni').hidden=sohbet||!l.some(x=>x.z>sonOkunan()&&x.kim!=ben&&!x.sil);
+ const a=$('akis_'),html=l.map(x=>`<div class="msj ${x.kim==ben?'ben':''}"><b>${esc(x.kim)}</b><br>${x.sil?'<i>'+esc(x.sil)+' bu mesajı sildi</i>':esc(x.metin)}<br><small>${esc(zaman(x))}</small>${x.kim==ben&&!x.sil?`<button class="msil" onclick="mesajSil('${x.id}')">Sil</button>`:''}</div>`).join('')||'<p><small>Henüz mesaj yok.</small></p>';
+ if(a.son!==html){a.innerHTML=a.son=html;a.scrollTop=a.scrollHeight}}
+function sohbetAc(x){sohbet=x;$('sp').classList.toggle('gizli',!x);sohbetCiz();if(x){const a=$('akis_');a.scrollTop=a.scrollHeight}}
+async function gonder(){const t=v('mesaj');if(!t||!db)return;$('mesaj').value='';$('mesaj').focus&&$('mesaj').focus();
+ if(!await kaydet('msg',{metin:t,...an()})){$('mesaj').value=t;balonYaz('Mesaj gönderilemedi.')}}
+function balonYaz(t){const q=$('balon');q.textContent=t;q.className='ac';setTimeout(()=>q.className='',2500)}
+async function mesajSil(i){if(onay!='m'+i){onay='m'+i;balonYaz('Silmek için tekrar bas.');return}onay='';const{id,...o}=V.msg.find(a=>a.id==i);o.sil=$('kim').value;await kaydet('msg',o,i)}
 function verListe(){const l=bu('ver').sort((a,b)=>(b.borc>0)-(a.borc>0)||(a.borc>0?a.son.localeCompare(b.son):0)||a.ad.localeCompare(b.ad,'tr'));
  return `<p>${l.length} kayıtlı müşteri, toplam alacak <b>${tl(yuv(l.reduce((s,x)=>s+x.borc,0)))}</b></p><input id="ar" placeholder="Müşteri ara" oninput="ara(this.value)">`+l.map(x=>{const g=x.borc>0&&kac(x.son)<0;return `<div class="box ${g?'gec':x.limit>0&&x.borc>=x.limit*.8?'yak':''}" data-ad="${esc(x.ad.toLocaleLowerCase('tr'))}"><b>${esc(x.ad)}</b>: ${tl(x.borc)}<br><small>Ödeme günü ${trh(x.son)}${x.borc>0?', '+sure(x.son):''}<br>Limit ${tl(x.limit||0)}, kalan ${tl(Math.max(0,yuv((x.limit||0)-x.borc)))}</small>${$('kim').value=='Ozi'?`<input id="l${x.id}" type="number" inputmode="decimal" placeholder="Yeni limit (TL)">${btn(`limitKaydet('${x.id}')`,'Limiti değiştir','sec')}`:''}<input id="m${x.id}" type="number" inputmode="decimal" placeholder="Tutar (TL)">${btn(`borcIslem('${x.id}',1)`,'Borç ekle')}${btn(`borcIslem('${x.id}',-1)`,'Ödeme al','sec')}${iletisim(x)}${durumu(x)}${duzelt('ver',x.id)}</div>`}).join('')}
 function sonlar(gun){const l=[...bu('ver'),...bu('top')].flatMap(x=>(x.log||[]).map(g=>({...g,x,top:V.top.includes(x)}))).filter(g=>g.z&&iso(new Date(g.z))==gun).sort((a,b)=>b.z-a.z);
@@ -156,7 +177,7 @@ const eski={},acikD=[...document.querySelectorAll('#sayfa details[open][id]')].m
 $('sayfa').innerHTML=h;if($('ar'))setTimeout(()=>$('ar')&&ara($('ar').value));acikD.forEach(i=>{if($(i))$(i).open=true});for(const i in eski)if($(i)&&acikAyni)$(i).value=eski[i];
 const sekme=['Toptancılar','Veresiye','Günlük','Fırıncılar'];
 $('market').innerHTML=[{id:'ana',ad:'Market 1'},...V.market.filter(x=>x.ad)].map(x=>`<option value="${x.id}">${esc(x.ad)}</option>`).join('');$('market').value=mk;$('market').hidden=!V.market.some(x=>x.ad);
-$('nav').innerHTML=[0,1,3,2].map(i=>btn(`git(${i})`,sekme[i],sayfa==i?'':'sec')).join('')}
+sohbetCiz();$('nav').innerHTML=[0,1,3,2].map(i=>btn(`git(${i})`,sekme[i],sayfa==i?'':'sec')).join('')}
 let acikAyni=false,son='';
 const asil=ciz;ciz=()=>{const k=sayfa+acik;acikAyni=k==son;son=k;asil()};
 function git(i){const yon=i>sayfa?1:-1,ayni=i==sayfa;sayfa=i;acik='';ciz();
@@ -175,8 +196,8 @@ function netKontrol(){clearTimeout(zaman_);const yok=!navigator.onLine,var_=Obje
 addEventListener('online',netKontrol);addEventListener('offline',netKontrol);
 async function girisYap(){$('ghata').textContent='';try{await firebase.auth().signInWithEmailAndPassword(v('eposta'),$('sifre').value)}catch(e){$('ghata').textContent='Giriş yapılamadı. E-posta, şifre ve interneti kontrol et.'}}
 firebase.auth().onAuthStateChanged(u=>{dinle.forEach(f=>f());dinle=[];hazir={};bekle={};for(const c in V)V[c]=[];
- const ad=u&&KISI[u.uid];$('giris').classList.toggle('gizli',!!ad);document.querySelector('main').classList.toggle('gizli',!ad);$('nav').classList.toggle('gizli',!ad);
+ const ad=u&&KISI[u.uid];$('giris').classList.toggle('gizli',!!ad);document.querySelector('main').classList.toggle('gizli',!ad);$('nav').classList.toggle('gizli',!ad);$('fab').classList.toggle('gizli',!ad);$('mesaj').value='';sohbetAc(false);
  if(!ad){db=null;if(u){$('ghata').textContent='Bu hesabın yetkisi yok.';firebase.auth().signOut()}return}
  $('sifre').value='';$('kim').value=ad;$('rozet').textContent='👤 '+ad;sayfa=0;acik='';db=firebase.firestore();
- for(const c in V)dinle.push(db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{bekle[c]=s.metadata.hasPendingWrites;netKontrol();V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==4)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
+ for(const c in V)dinle.push(db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{bekle[c]=s.metadata.hasPendingWrites;netKontrol();V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==5)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
 </script></body></html>
