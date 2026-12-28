@@ -126,7 +126,7 @@ let bz;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.classList.add('bas');setTimeout(()=>b.classList.remove('bas'),250);const q=$('balon');q.textContent='Basıldı: '+b.textContent;q.className='ac';clearTimeout(bz);bz=setTimeout(()=>q.className='',1200);setTimeout(()=>b.disabled=true);setTimeout(()=>b.disabled=false,900)}});
 ciz();
 firebase.initializeApp({apiKey:"AIzaSyBG2zNZKEeUU4hfDICZi791uYwTIzMbgxc",authDomain:"market-defteri-fb271.firebaseapp.com",projectId:"market-defteri-fb271",appId:"1:642057563958:web:ca1cb656460df43e24cd97"});
-const KISI={SrGP1M6JygQg778rMNtssngHVd53:'Ozi',nmrTQpZ1z9gktQdKtuJZTSNqm3H3:'İbo'};
+const KISI={SrGP1M6JygQg778rMNtssngHVd53:'Ozi',nmrTQpZ1z9gktQdKtuJZTSNqm3H3:'İbo',fGmtqAsV3baZHN1p1ArrGajYHkm2:'Reşo'};
 let dinle=[],bekle={},zaman_;
 function netKontrol(){clearTimeout(zaman_);const yok=!navigator.onLine,var_=Object.values(bekle).some(Boolean);const e=$('net');
  const goster=()=>{e.textContent=yok?'⚠️ İnternet yok. Yeni kayıt girme, bekleyen varsa uygulamayı kapatma.':'⏳ Kayıt henüz gönderilmedi. Uygulamayı kapatma.';e.hidden=false};
