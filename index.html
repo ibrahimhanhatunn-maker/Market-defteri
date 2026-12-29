@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#4338ca"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234338ca'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='white'%3E%E2%82%BA%3C/text%3E%3C/svg%3E"><title>Umut Market</title>
+<meta name="theme-color" content="#14532D"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314532D'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='white'%3E%E2%82%BA%3C/text%3E%3C/svg%3E"><title>Umut Market</title>
 
 <style>
 :root{--bg:#f3f6f4;--card:#fff;--ink:#14251d;--mut:#566b60;--line:#cfdcd4;--acc:#176b4a;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -58,8 +58,26 @@ html{background:var(--bg)}body{background:transparent}
 @keyframes buyu{from{opacity:0;transform:scale(.3)}}@media(prefers-reduced-motion:reduce){.pencere{animation:none}}
 .halka{width:220px;height:220px;border-radius:50%;margin:14px auto;display:grid;place-items:center;animation:buyu .4s ease}.halka>div{width:150px;height:150px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:1.15rem}
 #zg>summary,#zy>summary{padding:12px 0;font-weight:800;cursor:pointer}nav button{font-size:.72rem;padding:10px 2px}
+/* yesil tema */
+:root[data-theme=light]{--bg:#F1F6F0;--card:#fff;--ink:#17261C;--mut:#56685B;--line:#DCE7DD;--acc:#14532D;--on:#fff;--a2:#B45309;--red:#B42318;--bas:#14532D;color-scheme:light}
+:root[data-theme=dark]{--bg:#0E1712;--card:#18261D;--ink:#EAF3EC;--mut:#BFD3C4;--line:#2C4234;--acc:#4ADE80;--on:#052E16;--a2:#FCD34D;--red:#FF9B91;--bas:#123D25;color-scheme:dark}
+body::after{display:none}main{padding-top:0}
+header{background:var(--bas);animation:none;box-shadow:none;border-radius:0 0 40px 40px;margin:0 -16px 16px;padding:24px 24px 22px}
+header h1{font-size:1.5rem}header .alt{text-transform:none;letter-spacing:0;font-size:.85rem}
+#rozet{top:20px;right:20px;width:54px;height:54px;border-radius:50%;background:#fff;color:#14532D;display:grid;place-items:center;font-size:1.25rem;font-weight:800;padding:0}
+header button{display:inline-block;margin:8px 8px 0 0;border-radius:999px;background:transparent;border:1.5px solid #ffffffaa}
+button,.dg{border-radius:999px}input,select{border-radius:999px;padding:12px 20px}button{padding:12px}
+#ar{height:42px;padding:6px 20px}
+.box{border:1px solid var(--line);border-radius:34px;padding:20px;margin-bottom:16px;box-shadow:none}
+.box.gec{border:2px solid var(--red)}.box.yak{border:2px solid var(--a2)}
+h2{color:var(--ink);margin-top:26px}h2+p{background:var(--card);border:1px solid var(--line);border-radius:30px;padding:14px 20px}
+button[onclick="ac('top')"],button[onclick="ac('ver')"],#fab{background:#F59E0B;border-color:#F59E0B;color:#231600}
+button[onclick$=",-1,true)"]{background:transparent;color:var(--a2);border-color:var(--a2)}
+nav{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:6px;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px}
+nav button{margin:0;border:0;min-height:48px}nav button.sec{background:transparent;color:var(--mut)}
+.pencere{border-radius:34px}.sbas{background:var(--bas)}
 </style></head><body><div id="giris"><h1>Umut Market</h1><div class="alt">Dijital Veresiye</div><input id="eposta" type="email" autocomplete="username" placeholder="E-posta"><input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre"><button onclick="girisYap()">Giriş yap</button><p id="ghata" role="alert"></p></div><main class="gizli">
-<header><h1>Umut Market</h1><div class="alt">Dijital Veresiye</div><span id="rozet"></span><select id="market" aria-label="Market"></select><select id="kim" aria-label="Kullanan kişi"><option>Ozi</option><option>İbo</option><option>Reşo</option></select>
+<header><h1>Umut Market</h1><div class="alt">Dijital Veresiye</div><span id="rozet"></span><button id="tema" onclick="temaDegis()"></button><select id="market" aria-label="Market"></select><select id="kim" aria-label="Kullanan kişi"><option>Ozi</option><option>İbo</option><option>Reşo</option></select>
 <small id="durum">Bağlanıyor…</small><button onclick="firebase.auth().signOut()">Çıkış yap</button><div id="net" role="alert" hidden></div></header><div id="sayfa"></div></main><nav id="nav" class="gizli"></nav><button id="fab" class="gizli" aria-label="Sohbeti aç" onclick="sohbetAc(true)">💬<span id="yeni" hidden></span></button>
 <section id="sp" class="gizli"><div class="sbas"><button aria-label="Geri" onclick="sohbetAc(false)">←</button><b>Umut Market Sohbet</b></div><div id="akis_"></div><div class="syaz"><input id="mesaj" placeholder="Mesaj yaz" maxlength="500" autocomplete="off" onkeydown="if(event.key=='Enter')gonder()"><button onclick="gonder()">Gönder</button></div></section>
 <div id="modal" class="gizli"></div>
@@ -200,6 +218,9 @@ async function zDuzelt(i){if($('kim').value!='Ozi')return;const{id,...o}=V.z.fin
 async function yevKaydet(){if($('kim').value!='Ozi')return;const t={'İbo':n('yi'),'Reşo':n('yr')};if(await kaydet('market',{t},'yevmiye'))balonYaz('Yevmiyeler güncellendi.')}
 function zSayfa(){const l=zler(),son=l.find(x=>x.id==zAcik),y=yevmiye();
  return `<div class="box"><label><small>Bugünün cirosu (TL)</small><input id="zc" inputmode="decimal" placeholder="Örnek: 32.145"></label>${btn('zSor()','Z raporu kes')}</div><p>Bu ay karttan ödenen: <b>${buAyKart()}</b></p>`+(son?zKart(son):'')+`<details id="zg"><summary>Eski Z raporları (${l.length})</summary>${l.filter(x=>x!=son).slice(0,60).map(zKart).join('')}</details>`+($('kim').value=='Ozi'?`<details id="zy"><summary>Yevmiyeler</summary><label><small>İbo</small><input id="yi" inputmode="decimal" value="${y['İbo']}"></label><label><small>Reşo</small><input id="yr" inputmode="decimal" value="${y['Reşo']}"></label>${btn('yevKaydet()','Yevmiyeleri kaydet')}</details>`:'')}
+function temaUygula(t){document.documentElement.setAttribute('data-theme',t);$('tema').textContent=t=='dark'?'☀️ Aydınlık mod':'🌙 Koyu mod';
+ const m=document.querySelector('meta[name=theme-color]');if(m&&m.setAttribute)m.setAttribute('content',t=='dark'?'#123D25':'#14532D')}
+function temaDegis(){const t=document.documentElement.getAttribute('data-theme')=='dark'?'light':'dark';try{localStorage.setItem('tema',t)}catch(e){}temaUygula(t)}
 function verListe(){const l=bu('ver').sort((a,b)=>(b.borc>0)-(a.borc>0)||(a.borc>0?a.son.localeCompare(b.son):0)||a.ad.localeCompare(b.ad,'tr'));
  return `<p>${l.length} kayıtlı müşteri, toplam alacak <b>${tl(yuv(l.reduce((s,x)=>s+x.borc,0)))}</b></p><input id="ar" placeholder="Müşteri ara" oninput="ara(this.value)">`+l.map(x=>{const g=x.borc>0&&kac(x.son)<0;return `<div class="box ${g?'gec':x.limit>0&&x.borc>=x.limit*.8?'yak':''}" data-ad="${esc(x.ad.toLocaleLowerCase('tr'))}"><b>${esc(x.ad)}</b>: ${tl(x.borc)}<br><small>Ödeme günü ${trh(x.son)}${x.borc>0?', '+sure(x.son):''}<br>Limit ${tl(x.limit||0)}, kalan ${tl(Math.max(0,yuv((x.limit||0)-x.borc)))}</small>${$('kim').value=='Ozi'?`<input id="l${x.id}" type="text" inputmode="decimal" placeholder="Yeni limit (TL)">${btn(`limitKaydet('${x.id}')`,'Limiti değiştir','sec')}`:''}<input id="m${x.id}" type="text" inputmode="decimal" placeholder="Tutar (TL)">${btn(`borcIslem('${x.id}',1)`,'Borç ekle')}${btn(`borcIslem('${x.id}',-1)`,'Ödeme al','sec')}${$('kim').value=='Ozi'?btn(`sigaraIzni('${x.id}')`,izinli(x)?'🚬 Sigara izni var (kaldır)':'Sigara izni ver','sec'):''}${iletisim(x)}${durumu(x)}${duzelt('ver',x.id)}</div>`}).join('')}
 function sonlar(gun){const l=[...bu('ver'),...bu('top')].flatMap(x=>(x.log||[]).map(g=>({...g,x,top:V.top.includes(x)}))).filter(g=>g.z&&(gun?iso(new Date(g.z))==gun:g.z>(sonZ()?sonZ().z:new Date(bugun()+'T00:00').getTime()))).sort((a,b)=>b.z-a.z);
@@ -233,6 +254,7 @@ function git(i){const yon=i>sayfa?1:-1,ayni=i==sayfa;sayfa=i;acik='';ciz();
  if(!ayni&&!matchMedia('(prefers-reduced-motion:reduce)').matches)[...($('sayfa').children||[])].slice(0,10).forEach((e,k)=>e.animate([{opacity:0,transform:'translateY(18px) scale(.97)'},{opacity:1,transform:'none'}],{duration:320,delay:k*55,easing:'ease-out',fill:'backwards'}))}
 $('market').onchange=()=>{mk=$('market').value;acik='';son='';ciz()};
 let bz;
+if(document.documentElement){let t='light';try{t=localStorage.getItem('tema')||'light'}catch(e){}temaUygula(t)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.classList.add('bas');setTimeout(()=>b.classList.remove('bas'),250);const q=$('balon');q.textContent='Basıldı: '+b.textContent;q.className='ac';clearTimeout(bz);bz=setTimeout(()=>q.className='',1200);setTimeout(()=>b.disabled=true);setTimeout(()=>b.disabled=false,900)}});
 ciz();
 firebase.initializeApp({apiKey:"AIzaSyBG2zNZKEeUU4hfDICZi791uYwTIzMbgxc",authDomain:"market-defteri-fb271.firebaseapp.com",projectId:"market-defteri-fb271",appId:"1:642057563958:web:ca1cb656460df43e24cd97"});
@@ -246,6 +268,6 @@ async function girisYap(){$('ghata').textContent='';try{await firebase.auth().si
 firebase.auth().onAuthStateChanged(u=>{dinle.forEach(f=>f());dinle=[];hazir={};bekle={};for(const c in V)V[c]=[];
  const ad=u&&KISI[u.uid];$('giris').classList.toggle('gizli',!!ad);document.querySelector('main').classList.toggle('gizli',!ad);$('nav').classList.toggle('gizli',!ad);$('fab').classList.toggle('gizli',!ad);$('mesaj').value='';sohbetAc(false);sor='';zTaslak=null;zAcik='';modalCiz();
  if(!ad){db=null;if(u){$('ghata').textContent='Bu hesabın yetkisi yok.';firebase.auth().signOut()}return}
- $('sifre').value='';$('kim').value=ad;$('rozet').textContent='👤 '+ad;sayfa=0;acik='';db=firebase.firestore();
+ $('sifre').value='';$('kim').value=ad;$('rozet').textContent=ad[0];$('rozet').title=ad;sayfa=0;acik='';db=firebase.firestore();
  for(const c in V)dinle.push(db.collection(c).onSnapshot({includeMetadataChanges:true},s=>{bekle[c]=s.metadata.hasPendingWrites;netKontrol();V[c]=s.docs.map(d=>({...d.data(),id:d.id}));hazir[c]=1;if(Object.keys(hazir).length==7)$('durum').textContent='Kayıtlar ortak ve güncel';ciz()},()=>$('durum').textContent='Kayıtlar okunamadı.'));ciz()});
 </script></body></html>
