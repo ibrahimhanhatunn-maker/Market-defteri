@@ -109,7 +109,7 @@ async function verEkle(){const ad=v('va');if(!ad||!v('vd')){alert2('Ad ve ödeme
  const oz=$('kim').value=='Ozi',t=oz?n('vt'):0,limit=oz?n('vl'):0;if(t>limit){alert2('Borç limiti aşıyor.');return}if(await kaydet('ver',{ad,tel:v('vh'),son:v('vd'),limit,borc:t,log:t>0?[{...an(),t}]:[]})){acik='borc';ciz()}}
 async function borcIslem(i,yon,sg){const x=V.ver.find(a=>a.id==i),m=n('m'+i);if(m<=0){alert2('Tutar yaz.');balonYaz('Tutar yaz.');return}
  if(yon<0&&m>x.borc){balonYaz('Alınan tutar borçtan büyük olamaz.');return}
- if(yon>0&&yuv(x.borc+m)>(x.limit||0)){balonYaz('Limit dolu! En fazla '+tl(Math.max(0,yuv((x.limit||0)-x.borc)))+' yazılabilir.');return}
+ if(yon>0&&yuv(x.borc+m)>(x.limit||0)){const e=$('modal');e.innerHTML=`<div class="pencere" role="alertdialog"><h2>⛔ Borç yazılamadı</h2><p><b>${esc(x.ad)}</b> için limit ${tl(x.limit||0)}, borcu ${tl(x.borc)}. En fazla ${tl(Math.max(0,yuv((x.limit||0)-x.borc)))} yazılabilir.</p><p>Limiti yalnızca Ozi artırabilir.</p>${btn('modalCiz()','Tamam')}</div>`;e.classList.remove('gizli');return}
  if(yon>0&&!sg&&izinli(x)){sor=i;sorEvet=false;modalCiz();return}
  const k=an(),sl=sg||[],not=sl.map(g=>g.marka+' '+g.adet+' paket '+tl(g.tutar)).join(', ');
  const{id,...o}=x;o.borc=yuv(x.borc+yon*m);o.log=[...(x.log||[]),{...k,t:yon*m,...(not?{sig:not}:{})}].slice(-100);sor='';modalCiz();
@@ -190,7 +190,7 @@ function sohbetCiz(){const l=[...V.msg].sort((a,b)=>a.z-b.z).slice(-100),ben=$('
 function sohbetAc(x){sohbet=x;$('sp').classList.toggle('gizli',!x);sohbetCiz();if(x){const a=$('akis_');a.scrollTop=a.scrollHeight}}
 async function gonder(){const t=v('mesaj');if(!t||!db)return;$('mesaj').value='';$('mesaj').focus&&$('mesaj').focus();
  if(!await kaydet('msg',{metin:t,...an()})){$('mesaj').value=t;balonYaz('Mesaj gönderilemedi.')}}
-function balonYaz(t){const q=$('balon');q.textContent=t;q.className='ac';setTimeout(()=>q.className='',2500)}
+function balonYaz(t){setTimeout(()=>{const q=$('balon');clearTimeout(bz);q.textContent=t;q.className='ac';bz=setTimeout(()=>q.className='',3500)})}
 async function mesajSil(i){if(onay!='m'+i){onay='m'+i;balonYaz('Silmek için tekrar bas.');return}onay='';const{id,...o}=V.msg.find(a=>a.id==i);o.sil=$('kim').value;await kaydet('msg',o,i)}
 const yetki=k=>$('kim').value=='Ozi'||$('kim').value==k;
 function sigara(){const m=bu('ver').sort((a,b)=>a.ad.localeCompare(b.ad,'tr')),l=bu('sig').sort((a,b)=>(!!(a.sil||a.kapali))-(!!(b.sil||b.kapali))||b.z-a.z),acikL=l.filter(x=>!x.sil&&!x.kapali);
